@@ -3,8 +3,8 @@
 The chart is published as an OCI artifact on GitHub's container registry:
 
 ```bash
-helm show values oci://ghcr.io/hubbiot/charts/tvenndb --version 1.0.9
-helm install tvenndb oci://ghcr.io/hubbiot/charts/tvenndb --version 1.0.9 \
+helm show values oci://ghcr.io/hubbiot/charts/tvenndb --version 1.0.10
+helm install tvenndb oci://ghcr.io/hubbiot/charts/tvenndb --version 1.0.10 \
   -n tvenndb --create-namespace -f values-dev.yaml
 ```
 
@@ -12,6 +12,12 @@ helm install tvenndb oci://ghcr.io/hubbiot/charts/tvenndb --version 1.0.9 \
 |---|---|
 | [values-dev.yaml](values-dev.yaml) | development and CI: one gateway, one shard, small requests |
 | [values-ha.yaml](values-ha.yaml) | production: 3 gateways, 3 shard members on separate nodes, Ingress, S3 backups, Prometheus |
+
+A release that started from `values-dev.yaml` is not turned into a replicated
+one by an upgrade: from 1.0.10 the chart refuses to go from one gateway or one
+shard member to several, because a single member keeps its data outside a
+group's log and the new members would start an empty group. Take a backup,
+install a new release with `values-ha.yaml` and restore into it.
 
 ## What the chart sets up
 
@@ -46,7 +52,7 @@ Releases list the image digests. Pin them so a node never pulls anything else:
 
 ```yaml
 image:
-  tag: 1.0.9
+  tag: 1.0.10
   gatewayDigest: sha256:...
   shardDigest: sha256:...
 ```
@@ -57,10 +63,10 @@ Copy the images and the chart into your registry, then point the chart at it:
 
 ```bash
 for i in tvenndb-gateway tvenndb-shard; do
-  skopeo copy --all docker://ghcr.io/hubbiot/$i:1.0.9 docker://registry.internal/tvenndb/$i:1.0.9
+  skopeo copy --all docker://ghcr.io/hubbiot/$i:1.0.10 docker://registry.internal/tvenndb/$i:1.0.10
 done
-helm pull oci://ghcr.io/hubbiot/charts/tvenndb --version 1.0.9
-helm push tvenndb-1.0.9.tgz oci://registry.internal/tvenndb/charts
+helm pull oci://ghcr.io/hubbiot/charts/tvenndb --version 1.0.10
+helm push tvenndb-1.0.10.tgz oci://registry.internal/tvenndb/charts
 ```
 
 ```yaml
