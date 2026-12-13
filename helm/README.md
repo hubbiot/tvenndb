@@ -3,8 +3,8 @@
 The chart is published as an OCI artifact on GitHub's container registry:
 
 ```bash
-helm show values oci://ghcr.io/hubbiot/charts/tvenndb --version 1.0.12
-helm install tvenndb oci://ghcr.io/hubbiot/charts/tvenndb --version 1.0.12 \
+helm show values oci://ghcr.io/hubbiot/charts/tvenndb --version 1.0.15
+helm install tvenndb oci://ghcr.io/hubbiot/charts/tvenndb --version 1.0.15 \
   -n tvenndb --create-namespace -f values-dev.yaml
 ```
 
@@ -32,6 +32,17 @@ install a new release with `values-ha.yaml` and restore into it.
 - **NetworkPolicies** that allow exactly the traffic the chart needs,
   PodDisruptionBudgets, and optional ServiceMonitors and alerting rules.
 
+## Upgrading from 1.0.12 or earlier
+
+The network policies are stricter. Before you upgrade, list under
+`networkPolicy` the clients in other namespaces (`gateway.ingressFrom`, the
+ingress controller among them), the metrics collector (`allowMetricsFrom`),
+the identity provider and event webhook targets (`gateway.extraEgress`) and
+the backup store's address range (`backup.cidr`, required with backups on).
+[values-ha.yaml](values-ha.yaml) shows them. A store file also keeps more
+free space than before: plan a shard's volume for twice the size of a
+snapshot.
+
 ## First sign-in
 
 The first start creates the user `admin`. With `auth.adminPassword` and
@@ -52,7 +63,7 @@ Releases list the image digests. Pin them so a node never pulls anything else:
 
 ```yaml
 image:
-  tag: 1.0.12
+  tag: 1.0.15
   gatewayDigest: sha256:...
   shardDigest: sha256:...
 ```
@@ -63,10 +74,10 @@ Copy the images and the chart into your registry, then point the chart at it:
 
 ```bash
 for i in tvenndb-gateway tvenndb-shard; do
-  skopeo copy --all docker://ghcr.io/hubbiot/$i:1.0.12 docker://registry.internal/tvenndb/$i:1.0.12
+  skopeo copy --all docker://ghcr.io/hubbiot/$i:1.0.15 docker://registry.internal/tvenndb/$i:1.0.15
 done
-helm pull oci://ghcr.io/hubbiot/charts/tvenndb --version 1.0.12
-helm push tvenndb-1.0.12.tgz oci://registry.internal/tvenndb/charts
+helm pull oci://ghcr.io/hubbiot/charts/tvenndb --version 1.0.15
+helm push tvenndb-1.0.15.tgz oci://registry.internal/tvenndb/charts
 ```
 
 ```yaml
